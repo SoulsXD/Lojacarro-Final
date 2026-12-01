@@ -26,6 +26,7 @@ public class TokenService {
                     .withSubject(usuario.getEmail())
                     .withClaim("cargo", usuario.getCargo().name())
                     .withClaim("id", usuario.getId())
+                    .withClaim("nome", usuario.getNome())
                     .withExpiresAt(gerarDataExpiracao())
                     .sign(algorithm);
         } catch (JWTCreationException exception) {
