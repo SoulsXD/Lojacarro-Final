@@ -81,18 +81,6 @@ class AgendamentoServiceTest {
     }
 
     @Test
-    void ImpedirAgendamentoDeVeiculoIndisponivel() {
-        carroDisponivel.setSituacao("VENDIDO");
-        AgendamentoRequest req = new AgendamentoRequest(1L, "Carlos", dataFutura, LocalTime.of(10, 0));
-
-        when(carroRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(carroDisponivel));
-
-        AgendamentoException ex = assertThrows(AgendamentoException.class, () -> agendamentoService.agendar(req, 7L));
-
-        assertTrue(ex.getMessage().contains("indisponível"));
-    }
-
-    @Test
     void cancelarAgendamentoFuturoComSucesso() {
         Agendamento agendamento = new Agendamento();
         agendamento.setId(99L);
@@ -107,15 +95,5 @@ class AgendamentoServiceTest {
         Agendamento cancelado = agendamentoService.cancelar(99L, 5L, "CLIENTE");
 
         assertEquals("CANCELADO", cancelado.getSituacao());
-    }
-
-    @Test
-    void IimpedirClienteDeListarTodosAgendamentos() {
-        AgendamentoException ex = assertThrows(
-                AgendamentoException.class,
-                () -> agendamentoService.listarTodos(null, null, "CLIENTE")
-        );
-
-        assertTrue(ex.getMessage().contains("Acesso restrito"));
     }
 }

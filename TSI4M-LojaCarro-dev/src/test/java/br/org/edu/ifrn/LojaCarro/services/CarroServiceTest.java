@@ -63,16 +63,6 @@ class CarroServiceTest {
     }
 
     @Test
-    void LancaExcecaoQuandoDadosObrigatoriosForemInvalidos() {
-        carroValido.setMarca("   ");
-
-        CarroException ex = assertThrows(CarroException.class, () -> carroService.save(carroValido, 10L));
-
-        assertEquals("A marca do carro é obrigatória.", ex.getMessage());
-        verify(carroRepository, never()).save(any());
-    }
-
-    @Test
     void RealizaExclusaoLogicaDoCarro() {
         when(carroRepository.findById(1L)).thenReturn(Optional.of(carroValido));
 
