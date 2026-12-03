@@ -1,7 +1,11 @@
-const API_USUARIOS = 'http://localhost:8082/usuarios';
-const API_LOGS = 'http://localhost:8082/logs';
-const API_CARROS = 'http://localhost:8081/carro';
-const API_AGENDAMENTOS = 'http://localhost:8081/agendamento';
+const HOST = window.location.hostname || 'localhost';
+const API_BASE_CARROS = `http://${HOST}:8081`;
+const API_BASE_USUARIOS = `http://${HOST}:8082`;
+
+const API_USUARIOS = `${API_BASE_USUARIOS}/usuarios`;
+const API_LOGS = `${API_BASE_USUARIOS}/logs`;
+const API_CARROS = `${API_BASE_CARROS}/carro`;
+const API_AGENDAMENTOS = `${API_BASE_CARROS}/agendamento`;
 const STORAGE_KEY = 'lojacarro_sessao';
 
 let sessaoAtual = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -337,7 +341,7 @@ function renderizarCatalogo(lista) {
     const indisp = [];
 
     lista.forEach(c => {
-        const foto = `http://localhost:8081/imagens/${c.fotografiaPrincipal}`;
+        const foto = `${API_BASE_CARROS}/imagens/${c.fotografiaPrincipal}`;
         const card = `
             <div class="card-carro" ${c.situacao !== 'DISPONIVEL' ? 'style="opacity:0.65"' : ''}>
                 <img src="${foto}" onerror="this.src='https://via.placeholder.com/250x170?text=Sem+Foto'">
@@ -378,7 +382,7 @@ function verDetalhes(id) {
     document.getElementById('detTitulo').innerText = `${c.marca} ${c.modelo}`;
     document.getElementById('detConteudo').innerHTML = `
         <div style="text-align:center;margin-bottom:15px">
-            <img src="http://localhost:8081/imagens/${c.fotografiaPrincipal}" style="max-width:100%;max-height:300px;border-radius:5px" onerror="this.src='https://via.placeholder.com/400x300?text=Sem+Foto'">
+           <img src="${API_BASE_CARROS}/imagens/${c.fotografiaPrincipal}" style="max-width:100%;max-height:300px;border-radius:5px" onerror="this.src='https://via.placeholder.com/400x300?text=Sem+Foto'">
         </div>
         <p><strong>Ano:</strong> ${c.anoFabricacao}/${c.anoModelo}</p>
         <p><strong>Cor:</strong> ${c.cor}</p>

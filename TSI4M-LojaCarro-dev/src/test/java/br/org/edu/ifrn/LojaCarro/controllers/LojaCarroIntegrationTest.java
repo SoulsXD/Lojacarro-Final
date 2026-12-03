@@ -158,4 +158,43 @@ class LojaCarroIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("Acesso restrito")));
     }
+
+    @Test
+    void deveCobrirDemaisEndpointsETratamentoDeErro() throws Exception {
+        mockMvc.perform(get("/carro/" + carroSalvo.getId()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/carro/pesquisar")
+                        .param("marca", "Chevrolet")
+                        .param("modelo", "Onix"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/carro/filtrar")
+                        .param("precoMin", "50000")
+                        .param("precoMax", "100000")
+                        .param("anoFabricacao", "2022"))
+                .andExpect(status().isOk());
+
+        carroSalvo.setPreco(72000.0);
+        mockMvc.perform(put("/carro/" + carroSalvo.getId())
+                        .header("idUsuario", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(carroSalvo)))
+                .andExpect(status().isOk());
+
+        Carro invalido = new Carro("", "Onix", 2022, 2023, "Branco", 1000, "FLEX", "MANUAL", 70000.0, "", "DISPONIVEL", "a.jpg");
+        mockMvc.perform(post("/carro/salvar")
+                        .header("idUsuario", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalido)))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(delete("/carro/" + carroSalvo.getId())
+                        .header("idUsuario", 1L))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/agendamento/meus")
+                        .header("idUsuario", 20L))
+                .andExpect(status().isOk());
+    }
 }

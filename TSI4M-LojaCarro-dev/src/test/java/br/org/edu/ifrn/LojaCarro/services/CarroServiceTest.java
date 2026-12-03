@@ -9,6 +9,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.Optional;
 
@@ -70,5 +71,57 @@ class CarroServiceTest {
 
         assertEquals("INATIVO", carroValido.getSituacao());
         verify(carroRepository, times(1)).save(carroValido);
+    }
+
+    @Test
+    void validarCamposObrigatoriosEPrecoNegativo() {
+        Carro semMarca = new Carro("", "Corolla", 2023, 2024, "Prata", 1000, "FLEX", "AUTO", 100000.0, "", "DISPONIVEL", "a.jpg");
+        assertThrows(CarroException.class, () -> carroService.save(semMarca, 1L));
+
+        Carro semModelo = new Carro("Toyota", "", 2023, 2024, "Prata", 1000, "FLEX", "AUTO", 100000.0, "", "DISPONIVEL", "a.jpg");
+        assertThrows(CarroException.class, () -> carroService.save(semModelo, 1L));
+
+        Carro semFoto = new Carro("Toyota", "Corolla", 2023, 2024, "Prata", 1000, "FLEX", "AUTO", 100000.0, "", "DISPONIVEL", "");
+        assertThrows(CarroException.class, () -> carroService.save(semFoto, 1L));
+
+        Carro precoNegativo = new Carro("Toyota", "Corolla", 2023, 2024, "Prata", 1000, "FLEX", "AUTO", -50.0, "", "DISPONIVEL", "a.jpg");
+        assertThrows(CarroException.class, () -> carroService.save(precoNegativo, 1L));
+    }
+
+    @Test
+    void validarErrosDeIdEBusca() {
+        assertThrows(CarroException.class, () -> carroService.deleteById(0L, 1L));
+        assertThrows(CarroException.class, () -> carroService.findById(-1L));
+
+        Carro semId = new Carro();
+        assertThrows(CarroException.class, () -> carroService.update(semId, 1L));
+
+        when(carroRepository.existsById(99L)).thenReturn(false);
+        carroValido.setId(99L);
+        assertThrows(CarroException.class, () -> carroService.update(carroValido, 1L));
+
+        when(carroRepository.findById(1L)).thenReturn(Optional.of(carroValido));
+        assertTrue(carroService.findById(1L).isPresent());
+
+        when(carroRepository.findAll()).thenReturn(java.util.List.of(carroValido));
+        assertEquals(1, carroService.findAll().size());
+    }
+
+    @Test
+    void validarUploadDeFotografia() {
+        when(carroRepository.findById(1L)).thenReturn(Optional.of(carroValido));
+        when(carroRepository.save(any(Carro.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        MockMultipartFile arquivoVazio = new MockMultipartFile("file", "vazio.jpg", "image/jpeg", new byte[0]);
+        assertThrows(CarroException.class, () -> carroService.salvarFotografia(1L, arquivoVazio, 1L));
+
+        MockMultipartFile tipoInvalido = new MockMultipartFile("file", "doc.pdf", "application/pdf", "abc".getBytes());
+        assertThrows(CarroException.class, () -> carroService.salvarFotografia(1L, tipoInvalido, 1L));
+
+        MockMultipartFile imagemValida = new MockMultipartFile("file", "foto.jpg", "image/jpeg", "conteudo".getBytes());
+        Carro atualizado = carroService.salvarFotografia(1L, imagemValida, 1L);
+
+        assertNotNull(atualizado.getFotografiaPrincipal());
+        assertTrue(atualizado.getFotografiaPrincipal().endsWith("_foto.jpg"));
     }
 }

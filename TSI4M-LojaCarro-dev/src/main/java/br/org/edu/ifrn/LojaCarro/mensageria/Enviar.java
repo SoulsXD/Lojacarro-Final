@@ -11,7 +11,7 @@ public class Enviar {
 
     public void enviarMensagem(String mensagem, String nomeFila) {
         ConnectionFactory factory = new ConnectionFactory();
-        factory.setHost("15.228.215.36");
+        factory.setHost("localhost");;
         factory.setPort(5672);
         factory.setUsername("aluno");
         factory.setPassword("12345");

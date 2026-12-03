@@ -28,6 +28,10 @@ public class UsuarioService {
     public Usuario salvar(Usuario novoUsuario, Cargo cargoUsuarioLogado, Long idUsuarioLogado) {
         String data = getDataHoraAtual();
 
+        if (cargoUsuarioLogado == null) {
+            novoUsuario.setCargo(Cargo.CLIENTE);
+        }
+
         if (cargoUsuarioLogado == Cargo.CLIENTE) {
             log.warn("Data: {} | Ação: Tentativa de cadastro negada (Sem permissão) | Autor ID: {}", data, idUsuarioLogado);
             throw new UsuarioException("Erro: Clientes não têm permissão para cadastrar outros usuários no sistema.");

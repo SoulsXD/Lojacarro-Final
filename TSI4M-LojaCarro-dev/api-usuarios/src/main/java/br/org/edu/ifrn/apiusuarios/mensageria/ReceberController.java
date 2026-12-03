@@ -24,7 +24,7 @@ public class ReceberController {
     public String lerMensagemManualmente() {
         ConnectionFactory factory = new ConnectionFactory();
         try {
-            factory.setHost("15.228.215.36");
+            factory.setHost("localhost");
             factory.setPort(5672);
             factory.setUsername("aluno");
             factory.setPassword("12345");

@@ -96,4 +96,64 @@ class AgendamentoServiceTest {
 
         assertEquals("CANCELADO", cancelado.getSituacao());
     }
+
+    @Test
+    void validarRegrasDeAgendamentoInvalido() {
+        AgendamentoRequest req = new AgendamentoRequest(1L, "João", dataFutura, LocalTime.of(10, 0));
+        assertThrows(AgendamentoException.class, () -> agendamentoService.agendar(req, null));
+
+        AgendamentoRequest passado = new AgendamentoRequest(1L, "João", LocalDate.now().minusDays(1), LocalTime.of(10, 0));
+        assertThrows(AgendamentoException.class, () -> agendamentoService.agendar(passado, 1L));
+
+        AgendamentoRequest foraHorario = new AgendamentoRequest(1L, "João", dataFutura, LocalTime.of(20, 0));
+        assertThrows(AgendamentoException.class, () -> agendamentoService.agendar(foraHorario, 1L));
+
+        carroDisponivel.setSituacao("VENDIDO");
+        when(carroRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(carroDisponivel));
+        assertThrows(AgendamentoException.class, () -> agendamentoService.agendar(req, 1L));
+    }
+
+    @Test
+    void marcarRealizadoEListarAgendamentos() {
+        Agendamento ag = new Agendamento();
+        ag.setId(10L);
+        ag.setIdCliente(5L);
+        ag.setData(dataFutura);
+        ag.setHorarioInicio(LocalTime.of(11, 0));
+        ag.setSituacao("CONFIRMADO");
+
+        when(agendamentoRepository.findById(10L)).thenReturn(Optional.of(ag));
+        when(agendamentoRepository.save(any(Agendamento.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThrows(AgendamentoException.class, () -> agendamentoService.marcarRealizado(10L, 5L, "CLIENTE"));
+
+        Agendamento realizado = agendamentoService.marcarRealizado(10L, 1L, "ADMINISTRADOR");
+        assertEquals("REALIZADO", realizado.getSituacao());
+
+        when(agendamentoRepository.findByIdClienteOrderByDataDescHorarioInicioDesc(5L)).thenReturn(List.of(ag));
+        assertEquals(1, agendamentoService.listarMeusAgendamentos(5L).size());
+
+        when(agendamentoRepository.buscarComFiltros(null, null)).thenReturn(List.of(ag));
+        assertEquals(1, agendamentoService.listarTodos(null, null, "ADMINISTRADOR").size());
+        assertThrows(AgendamentoException.class, () -> agendamentoService.listarTodos(null, null, "CLIENTE"));
+    }
+
+    @Test
+    void validarPermissaoECancelamentoInvalido() {
+        Agendamento ag = new Agendamento();
+        ag.setId(20L);
+        ag.setIdCliente(5L);
+        ag.setData(dataFutura);
+        ag.setHorarioInicio(LocalTime.of(11, 0));
+        ag.setSituacao("CONFIRMADO");
+
+        when(agendamentoRepository.findById(20L)).thenReturn(Optional.of(ag));
+        assertThrows(AgendamentoException.class, () -> agendamentoService.cancelar(20L, 99L, "CLIENTE"));
+
+        ag.setSituacao("CANCELADO");
+        assertThrows(AgendamentoException.class, () -> agendamentoService.cancelar(20L, 5L, "CLIENTE"));
+
+        ag.setSituacao("REALIZADO");
+        assertThrows(AgendamentoException.class, () -> agendamentoService.cancelar(20L, 5L, "CLIENTE"));
+    }
 }

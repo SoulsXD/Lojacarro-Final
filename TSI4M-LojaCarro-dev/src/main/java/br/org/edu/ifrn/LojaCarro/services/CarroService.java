@@ -8,8 +8,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,27 +45,41 @@ public class CarroService {
         return salvo;
     }
 
-    public Carro salvarFotografia(Long id, org.springframework.web.multipart.MultipartFile file, Long idUsuario) {
-        Carro carro = carroRepository.findById(id).orElseThrow(() -> new RuntimeException("Carro não encontrado"));
+    public Carro salvarFotografia(Long id, MultipartFile file, Long idUsuario) {
+        Carro carro = carroRepository.findById(id)
+                .orElseThrow(() -> new CarroException("Carro não encontrado."));
+
+        if (file == null || file.isEmpty()) {
+            throw new CarroException("O arquivo de imagem é obrigatório.");
+        }
+        if (file.getSize() > 5 * 1024 * 1024) {
+            throw new CarroException("A imagem deve ter no máximo 5 MB.");
+        }
+
+        String tipo = file.getContentType();
+        if (tipo == null || (!tipo.equals("image/jpeg") && !tipo.equals("image/png") && !tipo.equals("image/webp"))) {
+            throw new CarroException("Formato inválido. Use JPG, JPEG, PNG ou WebP.");
+        }
+
         try {
-            java.nio.file.Path pasta = java.nio.file.Paths.get("imagens").toAbsolutePath();
-            if (!java.nio.file.Files.exists(pasta)) {
-                java.nio.file.Files.createDirectories(pasta);
+            Path pasta = Paths.get("imagens").toAbsolutePath();
+            if (!Files.exists(pasta)) {
+                Files.createDirectories(pasta);
             }
 
-            String nomeArquivo = java.util.UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
-            java.nio.file.Path caminhoDestino = pasta.resolve(nomeArquivo);
-            java.nio.file.Files.copy(file.getInputStream(), caminhoDestino, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            String nomeArquivo = UUID.randomUUID() + "_" + file.getOriginalFilename();
+            Path caminhoDestino = pasta.resolve(nomeArquivo);
+            Files.copy(file.getInputStream(), caminhoDestino, StandardCopyOption.REPLACE_EXISTING);
 
             carro.setFotografiaPrincipal(nomeArquivo);
             return carroRepository.save(carro);
-        } catch (Exception e) {
-            throw new RuntimeException("Erro ao salvar imagem", e);
+        } catch (IOException e) {
+            throw new CarroException("Erro ao salvar imagem.");
         }
     }
 
     public void deleteById(Long id, Long idUsuario) {
-        if(id <= 0){
+        if (id <= 0) {
             throw new CarroException("O ID do carro não pode ser negativo ou zero.");
         }
         Optional<Carro> carro = carroRepository.findById(id);
@@ -76,7 +92,7 @@ public class CarroService {
     }
 
     public Optional<Carro> findById(Long id) {
-        if(id <= 0){
+        if (id <= 0) {
             throw new CarroException("O ID do carro não pode ser negativo ou zero.");
         }
         return carroRepository.findById(id);
