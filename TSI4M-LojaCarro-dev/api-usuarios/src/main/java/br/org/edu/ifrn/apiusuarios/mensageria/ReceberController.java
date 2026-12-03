@@ -35,20 +35,19 @@ public class ReceberController {
                 String QUEUE_NAME = "fila_log_marcelo";
                 channel.queueDeclare(QUEUE_NAME, true, false, false, null);
 
-                GetResponse response = channel.basicGet(QUEUE_NAME, true);
-
-                if (response != null) {
+                GetResponse response;
+                int lidas = 0;
+                while ((response = channel.basicGet(QUEUE_NAME, true)) != null) {
                     String mensagemJson = new String(response.getBody(), StandardCharsets.UTF_8);
-
-                    System.out.println("JSON LIDO" + mensagemJson);
+                    System.out.println("JSON LIDO: " + mensagemJson);
 
                     LogOperacao log = new LogOperacao(1L, mensagemJson, LocalDateTime.now());
                     logOperacaoRepository.save(log);
-
-                    return "Mensagem salva no banco: " + mensagemJson;
-                } else {
-                    return "fila vazia.";
+                    lidas++;
                 }
+
+                return lidas > 0 ? lidas + " mensagem(ns) salva(s) no banco." : "fila vazia.";
+
             }
         } catch (Exception e) {
             return "Erro ao ligar ao RabbitMQ: " + e.getMessage();

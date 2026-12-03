@@ -27,6 +27,15 @@ function getHeaders(incluirJson = true) {
 async function api(url, opcoes = {}) {
     document.getElementById('loading').classList.remove('escondido');
     try {
+        if (sessaoAtual && !url.includes('/login')) {
+            const check = await fetch(`${API_USUARIOS}/${sessaoAtual.id}`, { headers: getHeaders() });
+            if (check.status === 401 || check.status === 403 || check.status === 404) {
+                alert('Sua conta foi removida ou a sessão expirou.');
+                sair();
+                return check;
+            }
+        }
+
         const res = await fetch(url, opcoes);
         if (res.status === 401 && sessaoAtual) {
             alert('Sessão expirada. Faça login novamente.');
@@ -401,7 +410,7 @@ async function deletarCarro(id) {
     try {
         const res = await api(`${API_CARROS}/${id}`, { method: 'DELETE', headers: getHeaders() });
         if (!res.ok) return alert('Erro ao inativar:\n' + await res.text());
-        alert('Veículo inativado (Exclusão Lógica).');
+        alert('Veículo inativado.');
         mostrarSecao('catalogo');
     } catch {
         alert('Falha de conexão com a API LojaCarro (8081).');
@@ -563,7 +572,7 @@ async function cancelarAgendamento(id, isAdmin) {
     try {
         const res = await api(`${API_AGENDAMENTOS}/${id}/cancelar`, { method: 'PUT', headers: getHeaders() });
         if (!res.ok) return alert('Erro ao cancelar:\n' + await res.text());
-        alert('Agendamento cancelado! O horário voltou a ficar disponível.');
+        alert('Agendamento cancelado.');
         isAdmin ? carregarAgendamentosAdmin() : carregarMeusAgendamentos();
     } catch {
         alert('Falha de conexão com a API LojaCarro (8081).');
